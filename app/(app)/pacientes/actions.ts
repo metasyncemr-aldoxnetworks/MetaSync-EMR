@@ -37,7 +37,7 @@ function leerDatosPaciente(f: FormData) {
 }
 
 export async function crearPaciente(f: FormData) {
-  await exigirRol('medico', 'secretaria')
+  await exigirRol('administrador', 'medico', 'secretaria')
   const datos = leerDatosPaciente(f)
   if (!datos.nombre || !datos.apellido_paterno) err('/pacientes/nuevo', 'Nombre y apellido paterno son obligatorios.')
   const supabase = await createClient()
@@ -47,7 +47,7 @@ export async function crearPaciente(f: FormData) {
 }
 
 export async function editarPaciente(f: FormData) {
-  await exigirRol('medico', 'secretaria')
+  await exigirRol('administrador', 'medico', 'secretaria')
   const id = String(f.get('id'))
   const supabase = await createClient()
   const { error } = await supabase.from('pacientes').update(leerDatosPaciente(f)).eq('id', id)

@@ -7,7 +7,7 @@ import { localAUtc } from '@/lib/fechas'
 import { createClient } from '@/lib/supabase/server'
 
 export async function crearCita(f: FormData) {
-  await exigirRol('medico', 'secretaria')
+  await exigirRol('administrador', 'medico', 'secretaria')
   const sedeId = Number(f.get('sede_id'))
   const dia = String(f.get('dia') ?? '')
   const volver = `/agenda?dia=${dia}&sede=${sedeId}`
@@ -47,7 +47,7 @@ export async function crearCita(f: FormData) {
 }
 
 export async function cambiarEstadoCita(f: FormData) {
-  await exigirRol('medico', 'secretaria', 'enfermera')
+  await exigirRol('administrador', 'medico', 'secretaria', 'enfermera')
   const volver = String(f.get('volver') ?? '/agenda')
   const supabase = await createClient()
   const { error } = await supabase.from('citas').update({ estado: String(f.get('estado')) }).eq('id', String(f.get('cita_id')))

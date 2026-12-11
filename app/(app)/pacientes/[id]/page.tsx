@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Tablero from '@/components/Tablero'
-import { esClinico, obtenerPerfil } from '@/lib/auth'
+import { esAdministrativo, esClinico, obtenerPerfil, veClinico } from '@/lib/auth'
 import { redondear, type Indicador, type Medicion, type Meta, type Tratamiento } from '@/lib/clinica'
 import { edadEn, formatoFecha, formatoHora, hoyLocal } from '@/lib/fechas'
 import { iniciales, nombreCompleto } from '@/lib/pacientes'
@@ -31,16 +31,19 @@ export default async function Expediente({
   const perfil = await obtenerPerfil()
   const supabase = await createClient()
   const zona = perfil.zona_horaria
-  const clinico = esClinico(perfil.rol)
+  const clinico = esClinico(perfil.rol) // captura datos clínicos
+  const ve = veClinico(perfil.rol) // ve información clínica
   const medico = perfil.rol === 'medico'
+  const admin = perfil.rol === 'administrador'
+  const administrativo = esAdministrativo(perfil.rol)
 
   const { data: p } = await supabase.from('pacientes').select('*, sedes(nombre)').eq('id', id).single()
   if (!p) notFound()
 
   const pestanas = [
-    ...(clinico ? [{ id: 'tablero', texto: 'Tablero' }] : []),
-    ...(medico ? [{ id: 'notas', texto: 'Notas' }] : []),
-    ...(clinico ? [{ id: 'tratamiento', texto: 'Tratamiento' }, { id: 'mediciones', texto: 'Mediciones' }] : []),
+    ...(ve ? [{ id: 'tablero', texto: 'Tablero' }] : []),
+    ...(medico || admin ? [{ id: 'notas', texto: 'Notas' }] : []),
+    ...(ve ? [{ id: 'tratamiento', texto: 'Tratamiento' }, { id: 'mediciones', texto: 'Mediciones' }] : []),
     { id: 'datos', texto: 'Datos generales' },
   ]
   const tab = pestanas.some((t) => t.id === sp.tab) ? sp.tab! : pestanas[0].id
@@ -88,7 +91,7 @@ export default async function Expediente({
               </Link>
             </>
           )}
-          {(medico || perfil.rol === 'secretaria') && (
+          {administrativo && (
             <Link className="boton secundario" href={`/agenda?paciente=${id}`}>
               Agendar cita
             </Link>
@@ -108,10 +111,10 @@ export default async function Expediente({
       </nav>
 
       {tab === 'tablero' && <PestanaTablero id={id} p={p} zona={zona} />}
-      {tab === 'notas' && <PestanaNotas id={id} zona={zona} />}
+      {tab === 'notas' && <PestanaNotas id={id} zona={zona} puedeFirmar={medico} />}
       {tab === 'tratamiento' && <PestanaTratamiento id={id} zona={zona} medico={medico} />}
       {tab === 'mediciones' && <PestanaMediciones id={id} zona={zona} />}
-      {tab === 'datos' && <PestanaDatos p={p} puedeEditar={medico || perfil.rol === 'secretaria'} />}
+      {tab === 'datos' && <PestanaDatos p={p} puedeEditar={administrativo} />}
     </>
   )
 }
@@ -139,7 +142,7 @@ async function PestanaTablero({ id, p, zona }: { id: string; p: { fecha_nacimien
   )
 }
 
-async function PestanaNotas({ id, zona }: { id: string; zona: string }) {
+async function PestanaNotas({ id, zona, puedeFirmar }: { id: string; zona: string; puedeFirmar: boolean }) {
   const supabase = await createClient()
   const { data: notas } = await supabase
     .from('notas_clinicas')
@@ -167,6 +170,8 @@ async function PestanaNotas({ id, zona }: { id: string; zona: string }) {
             </h2>
             {n.firmada ? (
               <span className="etiqueta ok">Firmada</span>
+            ) : !puedeFirmar ? (
+              <span className="etiqueta alerta">Borrador</span>
             ) : (
               <form action={firmarNota}>
                 <input type="hidden" name="paciente_id" value={id} />

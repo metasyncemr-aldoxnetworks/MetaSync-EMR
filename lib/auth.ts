@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from './supabase/server'
 
-export type Rol = 'medico' | 'secretaria' | 'enfermera' | 'paciente'
+export type Rol = 'administrador' | 'medico' | 'secretaria' | 'enfermera' | 'paciente'
 
 export type Perfil = {
   id: string
@@ -14,13 +14,15 @@ export type Perfil = {
 }
 
 export const NOMBRE_ROL: Record<Rol, string> = {
+  administrador: 'Administrador',
   medico: 'Médico',
   secretaria: 'Secretaria',
   enfermera: 'Enfermera',
   paciente: 'Paciente',
 }
 
-// Devuelve el perfil del usuario con sesión. Sin sesión → login; sin rol activo → pendiente.
+// Devuelve el perfil del usuario con sesión.
+// Sin sesión → login; sin rol activo → pendiente; contraseña inicial → cambiarla.
 export async function obtenerPerfil(): Promise<Perfil> {
   const supabase = await createClient()
   const {
@@ -30,11 +32,12 @@ export async function obtenerPerfil(): Promise<Perfil> {
 
   const { data } = await supabase
     .from('perfiles')
-    .select('id, nombre, email, rol, activo, sede_id, sedes(zona_horaria)')
+    .select('id, nombre, email, rol, activo, sede_id, debe_cambiar_contrasena, sedes(zona_horaria)')
     .eq('id', user.id)
     .single()
 
   if (!data || !data.activo || !data.rol || data.rol === 'paciente') redirect('/pendiente')
+  if (data.debe_cambiar_contrasena) redirect('/cambiar-contrasena')
 
   const sede = data.sedes as unknown as { zona_horaria: string } | null
   return {
@@ -55,4 +58,9 @@ export async function exigirRol(...roles: Rol[]): Promise<Perfil> {
   return perfil
 }
 
+// Captura datos clínicos (preconsulta, laboratorio)
 export const esClinico = (rol: Rol | null) => rol === 'medico' || rol === 'enfermera'
+// Puede ver información clínica
+export const veClinico = (rol: Rol | null) => rol === 'medico' || rol === 'enfermera' || rol === 'administrador'
+// Tareas administrativas: pacientes y agenda
+export const esAdministrativo = (rol: Rol | null) => rol === 'administrador' || rol === 'medico' || rol === 'secretaria'

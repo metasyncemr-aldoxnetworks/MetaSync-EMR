@@ -9,7 +9,7 @@ import { editarPaciente } from '../../actions'
 export const metadata: Metadata = { title: 'Editar paciente' }
 
 export default async function Editar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
-  await exigirRol('medico', 'secretaria')
+  await exigirRol('administrador', 'medico', 'secretaria')
   const { id } = await params
   const { error } = await searchParams
   const { paciente, nombre } = await pacienteParaForm(id)

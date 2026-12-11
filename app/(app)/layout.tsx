@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: '/agenda', texto: 'Agenda' },
     { href: '/pacientes', texto: 'Pacientes' },
   ]
-  if (perfil.rol === 'medico') items.push({ href: '/usuarios', texto: 'Personal' })
+  if (perfil.rol === 'administrador') items.push({ href: '/usuarios', texto: 'Personal' })
 
   return (
     <div className="marco">

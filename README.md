@@ -9,7 +9,7 @@ Sistema electrónico de registro médico y gestión administrativa para la consu
 | Módulo | Qué hace | Quién lo usa |
 | --- | --- | --- |
 | Acceso | Inicio de sesión con correo y contraseña. Quien no tiene rol asignado no entra. | Todos |
-| Personal | El médico asigna rol (secretaria, enfermera), sede y cédula a cada persona. | Médico |
+| Personal | Alta de cuentas con contraseña inicial, rol, sede y cédula; restablecer contraseñas; desactivar cuentas. Cada persona cambia su contraseña al entrar por primera vez. | Administrador |
 | Pacientes | Alta, búsqueda por nombre o folio y edición de datos generales. | Médico, secretaria |
 | Agenda | Citas por sede y día, en la hora local de cada sede; evita empalmes; estados de la cita. | Médico, secretaria (la enfermera cambia estados) |
 | Preconsulta | Peso, talla, cintura, cadera, bioimpedancia, TA, FC y glucosa capilar. | Médico, enfermera |
@@ -26,7 +26,8 @@ Sistema electrónico de registro médico y gestión administrativa para la consu
 - **Nada se borra:** no existen permisos de borrado en tablas clínicas.
 - **Bitácora:** cada alta y cambio queda registrado con usuario, fecha, valor anterior y valor nuevo.
 - **Notas firmadas inmutables** (NOM-004).
-- **El rol nunca lo elige el usuario:** lo asigna el médico.
+- **El rol nunca lo elige el usuario:** lo asigna el administrador.
+- **Cuentas creadas en el servidor:** el alta de personal pasa por una función de Supabase que verifica que quien la pide sea administrador; la llave de servicio nunca sale de Supabase.
 - Las pruebas de seguridad están en `supabase/pruebas/` (12 casos: qué puede y qué no puede hacer cada rol).
 
 ## Instalación (una sola vez)
@@ -34,7 +35,7 @@ Sistema electrónico de registro médico y gestión administrativa para la consu
 ### 1. Supabase
 
 1. Crea un proyecto en [supabase.com](https://supabase.com). Región sugerida: **East US (North Virginia)** o la más cercana disponible.
-2. Abre **SQL Editor** y ejecuta, en orden, `supabase/migrations/0001_esquema_inicial.sql` y `0002_funciones_privadas.sql`. (En el proyecto actual ya están aplicadas.)
+2. Abre **SQL Editor** y ejecuta, en orden, los archivos de `supabase/migrations/` (0001 a 0004). Despliega la función `supabase/functions/gestionar-usuario`.
 3. En **Authentication › Providers › Email**, desactiva *Allow new users to sign up*. Así solo entra el personal que tú invites.
 4. En **Authentication › Users › Invite user**, invita al Dr. Fausto con su correo. Cuando acepte y defina su contraseña, ejecuta en SQL Editor:
 

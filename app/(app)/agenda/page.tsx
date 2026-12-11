@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { obtenerPerfil } from '@/lib/auth'
+import { esAdministrativo, obtenerPerfil } from '@/lib/auth'
 import { formatoFecha, formatoHora, hoyLocal, rangoDia } from '@/lib/fechas'
 import { ESTADO_CITA, nombreCompleto, type PacienteBasico } from '@/lib/pacientes'
 import { createClient } from '@/lib/supabase/server'
@@ -43,7 +43,7 @@ export default async function Agenda({
     d.setUTCDate(d.getUTCDate() + dias)
     return `/agenda?dia=${d.toISOString().slice(0, 10)}&sede=${sedeId}`
   }
-  const puedeAgendar = perfil.rol === 'medico' || perfil.rol === 'secretaria'
+  const puedeAgendar = esAdministrativo(perfil.rol)
 
   return (
     <>

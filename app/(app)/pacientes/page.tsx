@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { obtenerPerfil } from '@/lib/auth'
+import { esAdministrativo, obtenerPerfil } from '@/lib/auth'
 import { edadEn } from '@/lib/fechas'
 import { nombreCompleto } from '@/lib/pacientes'
 import { createClient } from '@/lib/supabase/server'
@@ -30,7 +30,7 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
     }
   }
   const { data: pacientes } = await consulta
-  const puedeCrear = perfil.rol === 'medico' || perfil.rol === 'secretaria'
+  const puedeCrear = esAdministrativo(perfil.rol)
 
   return (
     <>

@@ -8,7 +8,7 @@ import CamposPaciente from '@/components/CamposPaciente'
 export const metadata: Metadata = { title: 'Nuevo paciente' }
 
 export default async function NuevoPaciente({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const perfil = await exigirRol('medico', 'secretaria')
+  const perfil = await exigirRol('administrador', 'medico', 'secretaria')
   const { error } = await searchParams
   const supabase = await createClient()
   const { data: sedes } = await supabase.from('sedes').select('id, nombre').eq('activa', true).order('id')
